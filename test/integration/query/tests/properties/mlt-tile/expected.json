@@ -1,0 +1,68 @@
+[
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        11.533927917480469,
+        48.1450035300434
+      ]
+    },
+    "type": "Feature",
+    "properties": {
+      "class": "bank",
+      "name": "Sparda-Bank",
+      "name:latin": "Sparda-Bank",
+      "name_de": "Sparda-Bank",
+      "name_en": "Sparda-Bank",
+      "name_int": "Sparda-Bank",
+      "subclass": "bank",
+      "rank": 22
+    },
+    "id": 10567932540,
+    "source": "openmaptiles",
+    "sourceLayer": "poi",
+    "state": {}
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        11.53166949748993,
+        48.143349822583986
+      ]
+    },
+    "type": "Feature",
+    "properties": {
+      "class": "cycle_barrier",
+      "name_de": "",
+      "name_en": "",
+      "subclass": "cycle_barrier",
+      "rank": 36
+    },
+    "id": 34918072920,
+    "source": "openmaptiles",
+    "sourceLayer": "poi",
+    "state": {}
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        11.531739234924316,
+        48.14342857176638
+      ]
+    },
+    "type": "Feature",
+    "properties": {
+      "class": "cycle_barrier",
+      "name_de": "",
+      "name_en": "",
+      "subclass": "cycle_barrier",
+      "rank": 35
+    },
+    "id": 34918113980,
+    "source": "openmaptiles",
+    "sourceLayer": "poi",
+    "state": {}
+  }
+]

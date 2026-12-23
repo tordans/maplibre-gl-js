@@ -101,7 +101,7 @@ export function sliceVectorTileLayer(sourceLayer: VectorTileLayerLike, maxZoomTi
         featureWrappers.push(new VectorTileFeatureOverzoomed(
             feature.type,
             geometry,
-            feature.properties,
+            {...feature.properties},
             feature.id,
             extent
         ));
