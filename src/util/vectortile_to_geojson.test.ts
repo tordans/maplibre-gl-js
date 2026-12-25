@@ -3,11 +3,13 @@ import fs from 'fs';
 import path from 'path';
 import {PbfReader} from 'pbf';
 import {VectorTile} from '@mapbox/vector-tile';
+import {encodeTile} from '@maplibre/mlt';
 import Point from '@mapbox/point-geometry';
 import {GeoJSONFeature} from './vectortile_to_geojson.ts';
 import {EXTENT} from '../data/extent.ts';
 import {CRSWorldCoordinateHelper, identityCrs} from '../geo/projection/crs.ts';
 import {mercatorWorldCoordinateHelper} from '../geo/mercator_coordinate.ts';
+import {MLTVectorTile} from '../source/vector_tile_mlt.ts';
 
 import type {VectorTileFeatureLike} from '../data/vector_tile_like.ts';
 
@@ -50,5 +52,19 @@ describe('GeoJSONFeature', () => {
         const feature = new GeoJSONFeature(placeLabel, 6, 18, 23, undefined, worldCoordinateHelper);
 
         expect(() => structuredClone(feature)).not.toThrow();
+    });
+
+    test('of an MLT tile can be cloned with its properties, which can be changed', () => {
+        const tile = encodeTile([{
+            name: 'rivers',
+            features: [{geometry: {type: 'Point', coordinates: [0, 0]}, properties: {name: 'Alster', rank: 3}}]
+        }]);
+        const river = new MLTVectorTile(tile.buffer as ArrayBuffer).layers.rivers.feature(0);
+        const feature = new GeoJSONFeature(river, 0, 0, 0, undefined, mercatorWorldCoordinateHelper);
+
+        delete feature.properties.rank;
+        feature.properties.length = 56;
+
+        expect(structuredClone(feature).properties).toEqual({name: 'Alster', length: 56});
     });
 });

@@ -59,7 +59,7 @@ export class GeoJSONFeature {
             GeoJSONFeature.worldCoordinateHelpers.set(this, worldCoordinateHelper);
         }
 
-        this.properties = vectorTileFeature.properties;
+        this.properties = {...vectorTileFeature.properties};
         this.id = id;
     }
 

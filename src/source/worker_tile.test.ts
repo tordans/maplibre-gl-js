@@ -46,6 +46,11 @@ function createLineTile(): VectorTileLike {
     return createGeoJSONTile([{type: 2, geometry: [[[0, 0], [1, 1]]], tags: {}}]);
 }
 
+async function parseCircles(vectorTile: VectorTileLike, layerIndex: StyleLayerIndex): Promise<CircleBucket<CircleStyleLayer>> {
+    const {buckets} = await createWorkerTile().parse(vectorTile, layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
+    return buckets[0] as CircleBucket<CircleStyleLayer>;
+}
+
 describe('worker tile', () => {
     test('WorkerTile.parse', async () => {
         const originalWarn = console.warn;
@@ -385,5 +390,31 @@ describe('worker tile', () => {
         const result = await tile.parse(vectorTile, layerIndex, [], {} as any, SubdivisionGranularitySetting.noSubdivision);
         expect((result.buckets.find(b => b.layerIds[0] === 'tile-id') as CircleBucket<CircleStyleLayer>).layoutVertexArray).toHaveLength(4);
         expect(result.buckets.find(b => b.layerIds[0] === 'promoted-id')).toBeUndefined();
+    });
+
+    test('WorkerTile.parse gives an MLT tile that other styles were parsed with the same buckets as a fresh one', async () => {
+        const buffer = encodeVectorTile(toVectorTile({poi: {features: [
+            {type: 1, geometry: [[10, 10]], tags: {class: 'shop', subclass: 'bakery', rank: 3}},
+            {type: 1, geometry: [[20, 20]], tags: {class: 'shop', subclass: 'florist', rank: 5}},
+            {type: 1, geometry: [[30, 30]], tags: {class: 'food', subclass: 'bakery', rank: 7}}
+        ]}})).buffer as ArrayBuffer;
+        const poi = {id: 'poi', type: 'circle', source: 'source', 'source-layer': 'poi'} as const;
+        const readsClass = new StyleLayerIndex([{...poi, filter: ['==', ['get', 'class'], 'shop']}]);
+        const readsAll = new StyleLayerIndex([{...poi, paint: {'circle-radius': ['length', ['to-string', ['properties']]]}}]);
+        const readsOthers = new StyleLayerIndex([{...poi, filter: ['==', ['get', 'subclass'], 'bakery'], paint: {'circle-radius': ['get', 'rank']}}]);
+        const fresh = await parseCircles(new MLTVectorTile(buffer), readsOthers);
+        const vectorTile = new MLTVectorTile(buffer);
+
+        const first = await parseCircles(vectorTile, readsClass);
+        const afterClass = await parseCircles(vectorTile, readsOthers);
+        await parseCircles(vectorTile, readsAll);
+        const afterAll = await parseCircles(vectorTile, readsOthers);
+
+        expect(fresh.layoutVertexArray).toHaveLength(2 * 4);
+        expect(first.layoutVertexArray).not.toEqual(fresh.layoutVertexArray);
+        for (const bucket of [afterClass, afterAll]) {
+            expect(bucket.layoutVertexArray).toEqual(fresh.layoutVertexArray);
+            expect(bucket.programConfigurations).toEqual(fresh.programConfigurations);
+        }
     });
 });

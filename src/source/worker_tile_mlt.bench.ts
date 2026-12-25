@@ -7,7 +7,7 @@ import {StyleLayerIndex} from '../style/style_layer_index.ts';
 import {OverscaledTileID} from '../tile/tile_id.ts';
 import {SubdivisionGranularitySetting} from '../render/subdivision_granularity_settings.ts';
 
-import type {LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
+import type {FilterSpecification, LayerSpecification} from '@maplibre/maplibre-gl-style-spec';
 import type {IActor} from '../util/actor.ts';
 
 /**
@@ -15,7 +15,8 @@ import type {IActor} from '../util/actor.ts';
  * decode + `loadGeometry` + bucket population + tessellation. Each fixture is
  * benchmarked against a `mlt` tile (ships a pre-baked triangle mesh) and a
  * `mlt-untessellated` one (forces MapLibre to re-tessellate with earcut), so the
- * pair isolates the tessellation cost.
+ * pair isolates the tessellation cost. The last two fixtures read the same layers of many property columns, one with a
+ * style that reads a few of them, the other with a style that reads all.
  */
 
 const assets = new URL('../../test/integration/assets/tiles/', import.meta.url);
@@ -27,6 +28,15 @@ const fillLayers: LayerSpecification[] = [
 const fillExtrusionLayers: LayerSpecification[] = [
     {id: 'background', type: 'background', paint: {'background-color': '#ffffff'}},
     {id: 'building', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', paint: {'fill-extrusion-color': '#c86432', 'fill-extrusion-height': 20}}
+];
+const poiFilter: FilterSpecification = ['in', ['get', 'class'], ['literal', ['shop', 'bus', 'restaurant']]];
+const fewPropertiesLayers: LayerSpecification[] = [
+    {id: 'poi', type: 'circle', source: 'openmaptiles', 'source-layer': 'poi', filter: poiFilter, paint: {'circle-radius': ['get', 'rank']}},
+    {id: 'road', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'minor']}
+];
+const allPropertiesLayers: LayerSpecification[] = [
+    {id: 'poi', type: 'circle', source: 'openmaptiles', 'source-layer': 'poi', paint: {'circle-radius': ['length', ['to-string', ['properties']]]}},
+    {id: 'road', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', paint: {'line-width': ['length', ['to-string', ['properties']]]}}
 ];
 const fillTileID = new OverscaledTileID(5, 0, 5, 22, 12);
 const buildingTileID = new OverscaledTileID(14, 0, 14, 8716, 5685);
@@ -43,6 +53,8 @@ const fixtures: MltFixture[] = [
     {name: 'MLTFillUntessellated', tilesDir: 'mlt-untessellated', tileID: fillTileID, layers: fillLayers},
     {name: 'MLTFillExtrusionTessellated', tilesDir: 'mlt', tileID: buildingTileID, layers: fillExtrusionLayers},
     {name: 'MLTFillExtrusionUntessellated', tilesDir: 'mlt-untessellated', tileID: buildingTileID, layers: fillExtrusionLayers},
+    {name: 'MLTFewProperties', tilesDir: 'mlt', tileID: buildingTileID, layers: fewPropertiesLayers},
+    {name: 'MLTAllProperties', tilesDir: 'mlt', tileID: buildingTileID, layers: allPropertiesLayers},
 ];
 
 function parseFixture(fixture: MltFixture): () => Promise<unknown> {
